@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IronGrid Advisory | Throughput Stability Dashboard</title>
+  <style>
+    :root {
+      --blue:#0b3d91;
+      --blue-2:#1d5fd0;
+      --blue-3:#eaf2ff;
+      --nav:#082f73;
+      --green:#138a36;
+      --orange:#d97706;
+      --red:#c62828;
+      --text:#16304f;
+      --muted:#6b7a90;
+      --bg:#f4f8ff;
+      --card:#ffffff;
+      --border:#cfdcf4;
+      --shadow:0 10px 24px rgba(11,61,145,.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      color:var(--text);
+      background:linear-gradient(180deg,#f9fbff 0%, #eef5ff 100%);
+    }
+    .app{
+      display:grid;
+      grid-template-columns:260px 1fr;
+      min-height:100vh;
+    }
+    .sidebar{
+      background:linear-gradient(180deg,var(--nav),var(--blue));
+      color:#fff;
+      padding:24px 18px;
+      position:sticky;
+      top:0;
+      height:100vh;
+    }
+    .logo-wrap{
+      background:#fff;
+      border-radius:24px;
+      padding:14px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      margin-bottom:22px;
+      box-shadow:var(--shadow);
+    }
+    .logo-wrap img{width:150px;height:150px;object-fit:contain;border-radius:50%}
+    .brand-title{
+      font-size:14px;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      opacity:.9;
+      margin:8px 0 2px;
+    }
+    .brand-sub{font-size:12px;opacity:.8;margin-bottom:18px}
+    .menu{display:grid;gap:10px;margin-top:18px}
+    .menu .item{
+      padding:12px 14px;
+      border:1px solid rgba(255,255,255,.18);
+      border-radius:14px;
+      background:rgba(255,255,255,.08);
+      font-weight:700;
+    }
+    .main{padding:24px}
+    .topbar{
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:16px;
+      align-items:start;
+      margin-bottom:18px;
+    }
+    .hero{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:24px;
+      padding:22px 24px;
+      box-shadow:var(--shadow);
+    }
+    .eyebrow{font-size:13px;font-weight:700;color:var(--blue);letter-spacing:.08em;text-transform:uppercase}
+    h1{margin:6px 0 8px;font-size:40px;line-height:1.05;color:var(--nav)}
+    .subtitle{margin:0;color:var(--muted);font-size:18px}
+    .meta{
+      display:grid;
+      gap:10px;
+      min-width:260px;
+    }
+    .status-banner,.mini-meta{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:18px 20px;
+      box-shadow:var(--shadow);
+    }
+    .status-banner .label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+    .status-pill{
+      margin-top:10px;
+      display:inline-block;
+      padding:10px 16px;
+      border-radius:999px;
+      font-weight:800;
+      color:#fff;
+      background:var(--green);
+    }
+    .mini-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px}
+    .grid{display:grid;gap:18px}
+    .grid-3{grid-template-columns:repeat(3,1fr)}
+    .grid-4{grid-template-columns:repeat(4,1fr)}
+    .grid-main{grid-template-columns:1.1fr 1.1fr .9fr}
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+    .card h2,.card h3{margin:0 0 14px;color:var(--nav)}
+    .card h2{font-size:22px}
+    .card h3{font-size:18px}
+    .section-label{font-size:12px;font-weight:800;color:var(--blue);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+    .scenario-buttons{display:grid;gap:10px}
+    button.scenario{
+      width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--border);
+      background:#fff;color:var(--nav);font-weight:800;cursor:pointer;text-align:left;
+    }
+    button.scenario.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .kpi{
+      border:1px solid var(--border);border-radius:16px;padding:16px;background:linear-gradient(180deg,#fff,#f8fbff);
+    }
+    .kpi .name{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    .kpi .value{font-size:36px;font-weight:800;color:var(--nav);margin:10px 0 4px}
+    .kpi .sub{font-size:13px;color:var(--muted)}
+    .led-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .led-box{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--border);border-radius:16px;background:#fff}
+    .led{
+      width:28px;height:28px;border-radius:50%;border:4px solid currentColor;
+      box-shadow:inset 0 0 14px rgba(255,255,255,.65), 0 0 20px currentColor;
+      opacity:.35;
+    }
+    .led.on{opacity:1}
+    .green{color:#22c55e}.red{color:#ef4444}.cyan{color:#06b6d4}.amber{color:#f59e0b}
+    .led-label{font-weight:800}
+    .display-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+    .digital{
+      background:#07111f;color:#d9e8ff;border-radius:18px;padding:18px;border:4px solid #12284f;
+    }
+    .digital .small{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#8bb0ff}
+    .digits{font-size:78px;line-height:1;font-weight:900;letter-spacing:6px;text-align:center;margin-top:10px;font-family:"Courier New", monospace}
+    .load-stack{display:grid;gap:10px}
+    .bar-label{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:6px}
+    .bar{height:16px;border-radius:999px;background:#e5efff;overflow:hidden}
+    .bar > span{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--blue-2));width:50%}
+    .bar.redfill > span{background:linear-gradient(90deg,#ef4444,#f97316)}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px 8px;border-bottom:1px solid #e6eefb;text-align:left;vertical-align:top}
+    th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+    .tag{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800}
+    .tag.good{background:#e9f9ef;color:var(--green)}
+    .tag.med{background:#fff4db;color:var(--orange)}
+    .tag.bad{background:#ffe8e8;color:var(--red)}
+    .cost-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .cost-card{text-align:center;padding:16px;border:1px solid var(--border);border-radius:16px;background:#fff}
+    .cost-card .num{font-size:34px;font-weight:900;color:var(--nav);margin-top:8px}
+    .footer-note{margin-top:16px;color:var(--muted);font-size:13px;text-align:right}
+    .sparkline{height:140px;position:relative;background:linear-gradient(180deg,#fff,#f9fbff);border:1px solid var(--border);border-radius:16px;padding:10px}
+    svg{display:block;width:100%;height:100%}
+    .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+    .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+    .legend .crit::before{background:var(--blue)}
+    .legend .non::before{background:#9ec2ff}
+    .checklist{display:grid;gap:10px}
+    .check{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:#fff}
+    @media (max-width: 1200px){
+      .app{grid-template-columns:1fr}
+      .sidebar{position:relative;height:auto}
+      .grid-main,.grid-4,.grid-3,.kpis,.cost-grid,.led-row,.display-wrap{grid-template-columns:1fr 1fr}
+    }
+    @media (max-width: 760px){
+      .main{padding:14px}
+      h1{font-size:28px}
+      .grid-main,.grid-4,.grid-3,.kpis,.cost-grid,.led-row,.display-wrap,.topbar{grid-template-columns:1fr}
+      .digits{font-size:56px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo-wrap"><img src="iron-grid-logo.png" alt="Iron Grid Advisory logo"></div>
+      <div class="brand-title">IronGrid Advisory</div>
+      <div class="brand-sub">Stable plants, reliable performance</div>
+      <div class="menu">
+        <div class="item">Overview</div>
+        <div class="item">Operations</div>
+        <div class="item">Energy</div>
+        <div class="item">Assets</div>
+        <div class="item">Maintenance</div>
+        <div class="item">Costs & Savings</div>
+        <div class="item">Governance</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <section class="hero">
+          <div class="eyebrow">Kumba Iron Ore — Sishen Mine</div>
+          <h1>Throughput Stability Dashboard</h1>
+          <p class="subtitle">Interactive decision support for variable energy conditions, legacy equipment constraints, and structured plant response.</p>
+        </section>
+        <div class="meta">
+          <div class="status-banner">
+            <div class="label">System Status</div>
+            <div class="status-pill" id="statusPill">NORMAL OPERATION</div>
+          </div>
+          <div class="mini-meta">
+            <div><strong>Date</strong><br><span id="dateNow"></span></div>
+            <div><strong>Time</strong><br><span id="timeNow"></span></div>
+            <div><strong>User</strong><br>Control Room</div>
+            <div><strong>Mode</strong><br><span id="modeNow">Normal</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-main">
+        <section class="card">
+          <div class="section-label">Scenario selector</div>
+          <div class="scenario-buttons">
+            <button class="scenario active" data-scenario="normal">1 &nbsp; Normal operation</button>
+            <button class="scenario" data-scenario="failure">2 &nbsp; Power variability / failure</button>
+            <button class="scenario" data-scenario="override">3 &nbsp; Manual override</button>
+          </div>
+        </section>
+
+        <section class="card" style="grid-column:span 2;">
+          <div class="section-label">Real-time overview</div>
+          <div class="kpis">
+            <div class="kpi"><div class="name">Total Throughput</div><div class="value" id="throughputVal">6842</div><div class="sub" id="throughputSub">Target: ≥ 6800 t/h</div></div>
+            <div class="kpi"><div class="name">Plant Availability</div><div class="value" id="availabilityVal">92.6%</div><div class="sub">Target: ≥ 90%</div></div>
+            <div class="kpi"><div class="name">Energy Availability</div><div class="value" id="energyVal">97.4 MW</div><div class="sub">Nominal: 100 MW</div></div>
+            <div class="kpi"><div class="name">Specific Energy Use</div><div class="value" id="specificVal">14.7</div><div class="sub">kWh/t</div></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid" style="margin-top:18px;grid-template-columns:1.15fr .95fr .95fr;">
+        <section class="card">
+          <h3>Control Panel View</h3>
+          <div class="led-row">
+            <div class="led-box"><span class="led green on" id="ledCritical"></span><div><div class="led-label">Critical loads</div><div class="sub">Always protected</div></div></div>
+            <div class="led-box"><span class="led red on" id="ledNonCritical"></span><div><div class="led-label">Non-critical loads</div><div class="sub">Shed during failure</div></div></div>
+            <div class="led-box"><span class="led cyan" id="ledOverride"></span><div><div class="led-label">Override indicator</div><div class="sub">Supervisor action</div></div></div>
+            <div class="led-box"><span class="led amber" id="ledFailure"></span><div><div class="led-label">Failure alert</div><div class="sub">Flashes on event</div></div></div>
+          </div>
+          <div class="display-wrap" style="margin-top:16px;">
+            <div class="digital">
+              <div class="small">Machines running</div>
+              <div class="digits" id="machineDisplay">90</div>
+            </div>
+            <div class="load-stack">
+              <div>
+                <div class="bar-label"><span>Critical load protected</span><span id="criticalLoadTxt">30 / 30</span></div>
+                <div class="bar"><span id="criticalBar" style="width:100%"></span></div>
+              </div>
+              <div>
+                <div class="bar-label"><span>Non-critical load active</span><span id="nonCriticalLoadTxt">60 / 60</span></div>
+                <div class="bar redfill"><span id="nonCriticalBar" style="width:100%"></span></div>
+              </div>
+              <div class="card" style="padding:14px;margin-top:4px;box-shadow:none">
+                <div class="section-label">Recommended next action</div>
+                <div id="nextAction" style="font-weight:800;font-size:18px;color:var(--nav)">Maintain normal throughput and continue monitoring energy variability.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Critical vs Non-Critical Loads</h3>
+          <svg viewBox="0 0 220 220" aria-label="Donut chart">
+            <circle cx="110" cy="110" r="70" fill="none" stroke="#d8e7ff" stroke-width="28"></circle>
+            <circle id="donutCrit" cx="110" cy="110" r="70" fill="none" stroke="#0b3d91" stroke-width="28" stroke-linecap="round" transform="rotate(-90 110 110)" stroke-dasharray="314 440"></circle>
+            <circle cx="110" cy="110" r="42" fill="#fff"></circle>
+            <text x="110" y="100" text-anchor="middle" fill="#6b7a90" font-size="12" font-weight="700">TOTAL LOAD</text>
+            <text x="110" y="124" text-anchor="middle" fill="#082f73" font-size="26" font-weight="900" id="totalLoadTxt">95 MW</text>
+          </svg>
+          <div class="legend"><span class="crit">Critical load</span><span class="non">Non-critical load</span></div>
+          <div style="margin-top:10px;font-size:14px;line-height:1.6">
+            <div><strong id="critLegend">67.2 MW (71%)</strong> always protected</div>
+            <div><strong id="nonLegend">27.9 MW (29%)</strong> sheddable</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Throughput Trend</h3>
+          <div class="sparkline">
+            <svg viewBox="0 0 400 120" preserveAspectRatio="none">
+              <line x1="0" y1="20" x2="400" y2="20" stroke="#9db9eb" stroke-dasharray="4 4"></line>
+              <line x1="0" y1="60" x2="400" y2="60" stroke="#dfe9fb"></line>
+              <line x1="0" y1="100" x2="400" y2="100" stroke="#dfe9fb"></line>
+              <polyline id="trendLine" fill="none" stroke="#1d5fd0" stroke-width="3" points="0,55 30,52 60,50 90,47 120,53 150,49 180,51 210,48 240,52 270,47 300,49 330,45 360,51 400,50"></polyline>
+            </svg>
+          </div>
+          <div class="footer-note">Target line shown in dashed blue.</div>
+        </section>
+      </div>
+
+      <div class="grid" style="margin-top:18px;grid-template-columns:1.2fr 1fr 1fr;">
+        <section class="card">
+          <h3>Operational Data Inputs</h3>
+          <table>
+            <thead><tr><th>Data type</th><th>Source</th><th>Status</th><th>Reliability</th></tr></thead>
+            <tbody>
+              <tr><td>Energy usage (MW)</td><td>SCADA</td><td><span class="tag good">Available</span></td><td>High</td></tr>
+              <tr><td>Machine status (On/Off)</td><td>SCADA / PLC</td><td><span class="tag good">Available</span></td><td>High</td></tr>
+              <tr><td>Throughput (t/h)</td><td>DCS</td><td><span class="tag good">Available</span></td><td>High</td></tr>
+              <tr><td>Equipment criticality</td><td>Asset register</td><td><span class="tag med">Needs mapping</span></td><td>Medium</td></tr>
+              <tr><td>Downtime logs</td><td>CMMS</td><td><span class="tag med">Partial</span></td><td>Medium</td></tr>
+              <tr><td>Vibration / condition data</td><td>Legacy sensors</td><td><span class="tag bad">Gaps</span></td><td>Low</td></tr>
+              <tr><td>Restart time (actual)</td><td>Manual logs</td><td><span class="tag bad">Unreliable</span></td><td>Low</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>Predictive Maintenance Alerts</h3>
+          <table>
+            <thead><tr><th>Asset</th><th>Alert</th><th>Risk</th><th>Action</th></tr></thead>
+            <tbody id="alertsTable">
+              <tr><td>Screen S203</td><td>High vibration</td><td><span class="tag med">Medium</span></td><td>Inspect within 4 hrs</td></tr>
+              <tr><td>Conveyor CV-12</td><td>Belt deviation</td><td><span class="tag med">Medium</span></td><td>Monitor & adjust</td></tr>
+              <tr><td>Pump P-305A</td><td>Seal temperature</td><td><span class="tag good">Low</span></td><td>Monitor trend</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>Recommended Actions</h3>
+          <table>
+            <thead><tr><th>Action</th><th>Responsible</th><th>When</th></tr></thead>
+            <tbody id="actionsTable">
+              <tr><td>Continue baseline monitoring</td><td>Control room operator</td><td>Now</td></tr>
+              <tr><td>Review forecast variability window</td><td>Planning engineer</td><td>This shift</td></tr>
+              <tr><td>Validate backup readiness</td><td>Electrical engineer</td><td>Before peak load</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <div class="grid" style="margin-top:18px;grid-template-columns:1.3fr 1fr;">
+        <section class="card">
+          <h3>Cost of Non-Compliance / Inaction</h3>
+          <div class="cost-grid">
+            <div class="cost-card"><div class="section-label">Throughput loss</div><div class="num" id="costThroughput">R 0.18M</div></div>
+            <div class="cost-card"><div class="section-label">Downtime costs</div><div class="num" id="costDowntime">R 0.12M</div></div>
+            <div class="cost-card"><div class="section-label">Restart penalties</div><div class="num" id="costRestart">R 0.09M</div></div>
+            <div class="cost-card"><div class="section-label">Energy inefficiency</div><div class="num" id="costEnergy">R 0.04M</div></div>
+          </div>
+          <h3 style="margin-top:18px">Value Delivered by IronGrid Solution</h3>
+          <div class="cost-grid">
+            <div class="cost-card"><div class="section-label">Cost savings</div><div class="num" id="saveCost">R 0.62M</div></div>
+            <div class="cost-card"><div class="section-label">Throughput stability</div><div class="num" id="saveThroughput">+2.4%</div></div>
+            <div class="cost-card"><div class="section-label">Unplanned downtime</div><div class="num" id="saveDowntime">-8%</div></div>
+            <div class="cost-card"><div class="section-label">Energy efficiency</div><div class="num" id="saveEnergy">+3.2%</div></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Governance & Safety</h3>
+          <div class="checklist">
+            <div class="check"><span>Operational safety compliant</span><strong>✔</strong></div>
+            <div class="check"><span>Environmental controls compliant</span><strong>✔</strong></div>
+            <div class="check"><span>UHDMS implementation on track</span><strong>✔</strong></div>
+            <div class="check"><span>Governance & reporting compliant</span><strong>✔</strong></div>
+          </div>
+          <div class="card" style="margin-top:16px;box-shadow:none;padding:14px;background:var(--blue-3)">
+            <div class="section-label">Assignment fit</div>
+            This prototype shows how IronGrid can structure plant-wide response logic for variable energy conditions while highlighting legacy data gaps, action ownership, and measurable operational value.
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const scenarios = {
+      normal: {
+        label: 'NORMAL OPERATION', pill:'#138a36', mode:'Normal', machines:'90', criticalTxt:'30 / 30', nonCriticalTxt:'60 / 60', nonCriticalPct:100,
+        throughput:'6842', availability:'92.6%', energy:'97.4 MW', specific:'14.7', totalLoad:'95 MW', critLegend:'67.2 MW (71%)', nonLegend:'27.9 MW (29%)', donut:314,
+        next:'Maintain normal throughput and continue monitoring energy variability.',
+        costs:['R 0.18M','R 0.12M','R 0.09M','R 0.04M'], savings:['R 0.62M','+2.4%','-8%','+3.2%'],
+        actions:[
+          ['Continue baseline monitoring','Control room operator','Now'],
+          ['Review forecast variability window','Planning engineer','This shift'],
+          ['Validate backup readiness','Electrical engineer','Before peak load']
+        ],
+        alerts:[
+          ['Screen S203','High vibration','<span class="tag med">Medium</span>','Inspect within 4 hrs'],
+          ['Conveyor CV-12','Belt deviation','<span class="tag med">Medium</span>','Monitor & adjust'],
+          ['Pump P-305A','Seal temperature','<span class="tag good">Low</span>','Monitor trend']
+        ],
+        line:'0,55 30,52 60,50 90,47 120,53 150,49 180,51 210,48 240,52 270,47 300,49 330,45 360,51 400,50',
+        leds:{critical:true, noncritical:true, override:false, failure:false}
+      },
+      failure: {
+        label: 'POWER VARIABILITY / FAILURE', pill:'#d97706', mode:'Failure', machines:'30', criticalTxt:'30 / 30', nonCriticalTxt:'0 / 60', nonCriticalPct:0,
+        throughput:'5120', availability:'71.8%', energy:'63.1 MW', specific:'18.9', totalLoad:'67 MW', critLegend:'67.0 MW (100%)', nonLegend:'0.0 MW (0%)', donut:440,
+        next:'Shed non-critical loads immediately and stabilise critical process chain until backup fully synchronises.',
+        costs:['R 1.26M','R 1.18M','R 0.74M','R 0.38M'], savings:['R 3.56M','+6.8%','-34%','+8.7%'],
+        actions:[
+          ['Reduce non-critical load (CV-14, Pump P-402)','Control room operator','Now'],
+          ['Inspect screen S203','Maintenance technician','Within 2 hrs'],
+          ['Prepare standby generator if required','Electrical engineer','Within 30 mins']
+        ],
+        alerts:[
+          ['Screen S203','High vibration','<span class="tag bad">High</span>','Inspect within 2 hrs'],
+          ['Grid event','Power variability detected','<span class="tag bad">High</span>','Stabilise process load'],
+          ['Legacy sensor gap','No live restart timing','<span class="tag med">Medium</span>','Manual confirmation required']
+        ],
+        line:'0,58 30,57 60,59 90,67 120,72 150,76 180,74 210,78 240,81 270,77 300,80 330,83 360,86 400,88',
+        leds:{critical:true, noncritical:false, override:false, failure:true}
+      },
+      override: {
+        label: 'MANUAL OVERRIDE ACTIVE', pill:'#0ea5e9', mode:'Override', machines:'90', criticalTxt:'30 / 30', nonCriticalTxt:'60 / 60', nonCriticalPct:100,
+        throughput:'6440', availability:'88.4%', energy:'91.0 MW', specific:'16.1', totalLoad:'95 MW', critLegend:'67.2 MW (71%)', nonLegend:'27.9 MW (29%)', donut:314,
+        next:'Override engaged: keep all loads available while engineering monitors backup stability and escalation risk.',
+        costs:['R 0.62M','R 0.44M','R 0.22M','R 0.16M'], savings:['R 2.14M','+4.1%','-21%','+4.9%'],
+        actions:[
+          ['Keep all process sections energised under supervisor approval','Control room supervisor','Now'],
+          ['Confirm backup capacity margin','Electrical engineer','Immediate'],
+          ['Log override justification for governance review','Shift manager','End of shift']
+        ],
+        alerts:[
+          ['Override state','Manual override engaged','<span class="tag med">Medium</span>','Monitor every 15 mins'],
+          ['Backup load','Generator/battery carrying load','<span class="tag med">Medium</span>','Watch fuel / SOC'],
+          ['Restart risk','Unplanned restart avoided','<span class="tag good">Low</span>','Keep plant stable']
+        ],
+        line:'0,55 30,53 60,52 90,52 120,54 150,55 180,54 210,56 240,54 270,52 300,53 330,52 360,54 400,53',
+        leds:{critical:true, noncritical:true, override:true, failure:true}
+      }
+    };
+
+    const $ = id => document.getElementById(id);
+    const btns = document.querySelectorAll('button.scenario');
+
+    function setScenario(key){
+      const s = scenarios[key];
+      btns.forEach(b => b.classList.toggle('active', b.dataset.scenario === key));
+      $('statusPill').textContent = s.label;
+      $('statusPill').style.background = s.pill;
+      $('modeNow').textContent = s.mode;
+      $('machineDisplay').textContent = s.machines;
+      $('criticalLoadTxt').textContent = s.criticalTxt;
+      $('nonCriticalLoadTxt').textContent = s.nonCriticalTxt;
+      $('nonCriticalBar').style.width = s.nonCriticalPct + '%';
+      $('throughputVal').textContent = s.throughput;
+      $('availabilityVal').textContent = s.availability;
+      $('energyVal').textContent = s.energy;
+      $('specificVal').textContent = s.specific;
+      $('totalLoadTxt').textContent = s.totalLoad;
+      $('critLegend').textContent = s.critLegend;
+      $('nonLegend').textContent = s.nonLegend;
+      $('donutCrit').setAttribute('stroke-dasharray', s.donut + ' 440');
+      $('nextAction').textContent = s.next;
+      $('costThroughput').textContent = s.costs[0];
+      $('costDowntime').textContent = s.costs[1];
+      $('costRestart').textContent = s.costs[2];
+      $('costEnergy').textContent = s.costs[3];
+      $('saveCost').textContent = s.savings[0];
+      $('saveThroughput').textContent = s.savings[1];
+      $('saveDowntime').textContent = s.savings[2];
+      $('saveEnergy').textContent = s.savings[3];
+      $('trendLine').setAttribute('points', s.line);
+
+      $('ledCritical').classList.toggle('on', s.leds.critical);
+      $('ledNonCritical').classList.toggle('on', s.leds.noncritical);
+      $('ledOverride').classList.toggle('on', s.leds.override);
+      $('ledFailure').classList.toggle('on', s.leds.failure);
+
+      $('actionsTable').innerHTML = s.actions.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+      $('alertsTable').innerHTML = s.alerts.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+    }
+
+    btns.forEach(btn => btn.addEventListener('click', () => setScenario(btn.dataset.scenario)));
+
+    function tick(){
+      const now = new Date();
+      $('dateNow').textContent = now.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+      $('timeNow').textContent = now.toLocaleTimeString('en-GB');
+    }
+    tick();
+    setInterval(tick, 1000);
+    setScenario('normal');
+  </script>
+</body>
+</html>
